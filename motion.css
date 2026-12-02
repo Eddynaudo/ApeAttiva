@@ -1,0 +1,88 @@
+/* ===== Ape Attiva · sito in movimento (comparse, parallasse, nastro, metodo a scorrimento) =====
+   Attivo solo quando motion.js aggiunge la classe .am (senza JavaScript il sito resta quello normale). */
+.am-prog{position:fixed;left:0;top:0;height:3px;width:100%;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#183b2b,#9bbf6a);pointer-events:none}
+
+/* comparse */
+.am .am-rv{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform 1s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i,0) * 90ms)}
+.am .am-rv.in{opacity:1;transform:none}
+.am .service.am-rv{transform:translateY(60px) rotate(-1.5deg)}
+.am .service.am-rv:nth-child(2){transform:translateY(80px)}
+.am .service.am-rv:nth-child(3){transform:translateY(60px) rotate(1.5deg)}
+.am .service.am-rv.in{transform:none}
+
+/* titoli: parole che salgono */
+.am-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.am-w>span{display:inline-block;transform:translateY(110%);transition:transform 1s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--d,0) * 60ms + .1s)}
+.am-in .am-w>span{transform:none}
+.am .kicker{display:inline-flex;align-items:center;gap:10px}
+.am .kicker::before{content:"";width:0;height:2px;background:currentColor;transition:width .8s cubic-bezier(.16,1,.3,1) .2s}
+.am .am-in .kicker::before,.am .kicker.am-in::before{width:22px}
+
+/* hero: foto che si apre e si muove */
+.am .hero-photo{clip-path:inset(12% 8% 12% 8% round 28px);transition:clip-path 1.4s cubic-bezier(.16,1,.3,1)}
+.am .hero.am-in .hero-photo{clip-path:inset(0 0 0 0 round 28px)}
+.am .hero-photo img,.am .about-image img{transform:scale(var(--zs,1.15)) translateY(var(--py,0));will-change:transform}
+.am .photo-note{opacity:0;transform:translateY(24px);transition:opacity .9s ease .7s,transform 1s cubic-bezier(.16,1,.3,1) .7s}
+.am .hero.am-in .photo-note{opacity:1;transform:none}
+.am .hero-copy>p,.am .hero .actions,.am .hero-foot{opacity:0;transform:translateY(20px);transition:opacity .9s ease,transform 1s cubic-bezier(.16,1,.3,1)}
+.am .hero.am-in .hero-copy>p{opacity:1;transform:none;transition-delay:.45s}
+.am .hero.am-in .actions{opacity:1;transform:none;transition-delay:.6s}
+.am .hero.am-in .hero-foot{opacity:1;transform:none;transition-delay:.75s}
+
+/* nastro dei servizi con celle esagonali */
+.am-marq{background:#fff;padding:30px 0;overflow-x:clip;position:relative;user-select:none;border-bottom:1px solid var(--line)}
+.am-marq::before,.am-marq::after{content:"";position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none}
+.am-marq::before{left:0;background:linear-gradient(90deg,#fff,transparent)}
+.am-marq::after{right:0;background:linear-gradient(-90deg,#fff,transparent)}
+.am-row{display:flex;width:max-content;will-change:transform}
+.am-row+.am-row{margin-top:10px}
+.am-row span{display:inline-flex;align-items:center;gap:22px;padding:0 22px;font:800 clamp(1.5rem,3.4vw,2.7rem) Manrope,sans-serif;letter-spacing:-.03em;color:var(--forest);white-space:nowrap}
+.am-row span::after{content:"";width:.55em;height:.62em;background:#e7b93c;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.am-row.alt span{color:transparent;-webkit-text-stroke:1.2px #a9b9a3}
+.am-row.alt span::after{background:#cfdcc6}
+
+/* schede servizi */
+.am .service{position:relative}
+.am .service-photo{overflow:hidden}
+.am .service-photo img{transition:transform 1.1s cubic-bezier(.16,1,.3,1)}
+.am .service:hover .service-photo img{transform:scale(1.08)}
+.am-spot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;z-index:2;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(155,191,106,.22),transparent 45%)}
+.am-spot:hover::before,.am-spot.am-tap::before{opacity:1}
+
+/* fascia verde con favo che scorre */
+.am .banner{position:relative;overflow:hidden;isolation:isolate}
+.am .banner::before{content:"";position:absolute;inset:-60px;z-index:-1;opacity:.13;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16zM28 97V64' fill='none' stroke='%23c5d8b8' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size:56px 97px;transform:translate3d(0,var(--hy,0),0)}
+
+/* chi siamo */
+.am .about-image{transform:scale(.94);transition:transform 1.2s cubic-bezier(.16,1,.3,1),border-radius 1.2s}
+.am .about-image.in{transform:none}
+.am .values span{opacity:0;transform:scale(.85) translateY(10px);transition:opacity .6s ease,transform .7s cubic-bezier(.34,1.56,.64,1);transition-delay:calc(var(--i,0) * 110ms + .2s)}
+.am .values.in span{opacity:1;transform:none}
+
+/* metodo: linea che si riempie */
+.am .steps{position:relative}
+.am .steps::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:3px;background:linear-gradient(90deg,#183b2b,#9bbf6a);transform-origin:0 50%;transform:scaleX(var(--p,0));z-index:1}
+.am .steps>div{opacity:.3;transform:translateY(18px);transition:opacity .6s ease,transform .7s cubic-bezier(.16,1,.3,1)}
+.am .steps>div.on{opacity:1;transform:none}
+.am .steps b{display:inline-grid;place-items:center;width:46px;height:40px;background:#f3eee3;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);transition:background .5s,color .5s}
+.am .steps>div.on b{background:#e7b93c;color:#183b2b}
+
+/* testo che si accende scorrendo */
+.am-sw{opacity:.18;transition:opacity .25s linear}
+.am-sw.on{opacity:1}
+
+/* contatti */
+.am .contact-links>a{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s,border-color .35s}
+@media (hover:hover){.am .contact-links>a:hover{transform:translateX(6px);border-color:#b7c5b7;box-shadow:0 14px 30px -18px rgba(24,59,43,.35)}}
+
+/* pulsanti magnetici */
+.am-mag{transition:transform .35s cubic-bezier(.2,.7,.2,1)!important}
+.am .btn.primary{position:relative;overflow:hidden}
+.am .btn.primary::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);transition:left .7s ease;pointer-events:none}
+@media (hover:hover){.am .btn.primary:hover::after{left:120%}}
+
+/* niente scorrimento laterale: si tagliano solo le sezioni (mai html/body) */
+.am main>section,.am .banner{overflow-x:clip}
+.am .a3d-ch .kicker::before{width:12px;height:13px;background:#718f61}

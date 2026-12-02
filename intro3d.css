@@ -1,0 +1,35 @@
+/* ===== Ape Attiva · intro 3D: il plastico del terreno che si trasforma scorrendo ===== */
+.a3d{position:relative;height:660vh;background:#f3f0e6;color:#233127}
+.a3d-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(120% 90% at 65% 40%,#fbfaf5 0%,#eee9da 60%,#e2e3d2 100%)}
+.a3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.a3d-fade{position:absolute;inset:0;background:#f7f5ef;opacity:0;pointer-events:none}
+.a3d-ch{position:absolute;left:max(6vw,24px);top:50%;width:min(480px,40vw);transform:translateY(-50%);opacity:0;pointer-events:none}
+.a3d-ch.on{pointer-events:auto}
+.a3d-ch .kicker{display:inline-flex;align-items:center;gap:10px}
+.a3d-ch .kicker::before{content:"";width:12px;height:13px;background:#718f61;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.a3d-ch h2{font-size:clamp(2.2rem,4.4vw,3.9rem);line-height:1.04;margin:14px 0 18px;color:#183b2b;text-wrap:balance}
+.a3d-ch h2 em{font-style:normal;color:#718f61}
+.a3d-ch p{font-size:1.08rem;color:#4f5b53;margin:0 0 22px;max-width:440px}
+.a3d-ch .actions{margin:6px 0 0}
+.a3d-bar{position:absolute;left:max(6vw,24px);bottom:30px;display:flex;align-items:center;gap:14px;font:800 .74rem 'DM Sans',sans-serif;letter-spacing:.14em;color:#718f61}
+.a3d-bar i{display:block;width:150px;height:3px;border-radius:3px;background:#dfe4d6;overflow:hidden}
+.a3d-bar i b{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#183b2b,#9bbf6a)}
+.a3d-skip{position:absolute;right:max(4vw,18px);bottom:22px;font-weight:700;font-size:.86rem;color:#183b2b;padding:10px 17px;border-radius:999px;border:1px solid #c9d3c3;background:#ffffffb0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.a3d-skip:hover{background:#fff}
+.a3d-hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font:800 .7rem 'DM Sans',sans-serif;letter-spacing:.16em;color:#718f61;transition:opacity .4s}
+.a3d-hint span{width:22px;height:36px;border:2px solid #b7c5b7;border-radius:12px;position:relative}
+.a3d-hint span::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#183b2b;animation:a3dWheel 1.6s infinite}
+@keyframes a3dWheel{to{transform:translateY(12px);opacity:0}}
+.a3d-on .mobile-actions,.a3d-on .admin-gear{opacity:0;pointer-events:none;transform:translateY(130%)}
+.mobile-actions,.admin-gear{transition:opacity .3s,transform .3s}
+@media (max-width:760px),(orientation:portrait) and (max-width:1180px){
+  .a3d{height:580vh}
+  .a3d-ch{left:20px;right:20px;width:auto;top:auto;bottom:84px;transform:none}
+  .a3d-ch h2{font-size:clamp(1.9rem,8.2vw,2.6rem);margin:10px 0 12px}
+  .a3d-ch p{font-size:.98rem;margin-bottom:14px}
+  .a3d-stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,rgba(243,240,230,0),rgba(243,240,230,.94) 42%);pointer-events:none}
+  .a3d-ch,.a3d-bar,.a3d-skip{z-index:2}
+  .a3d-bar{left:20px;bottom:28px}.a3d-bar i{width:80px}
+  .a3d-skip{right:16px;bottom:20px;padding:8px 13px}
+  .a3d-hint{display:none}
+}
