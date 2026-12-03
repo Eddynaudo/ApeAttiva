@@ -12,11 +12,11 @@
 
   var WA = "https://wa.me/393478409885?text=" + encodeURIComponent("Buongiorno Ape Attiva, vorrei informazioni per un intervento.");
   var CH = [
-    { a: 0, b: .12, k: "Ape Attiva · Bargagli (GE)", h: "La natura ha valore. <em>Noi le diamo forma.</em>", p: "Terreni, legno e verde. Scorri e guarda come trasformiamo uno spazio esterno, passo dopo passo." },
+    { a: 0, b: .12, k: "Ape Attiva · Bargagli (GE)", h: "La natura ha valore. <em>Noi le diamo forma.</em>", p: "Terreni, legno e verde. Scorri e guarda la nostra squadra, operosa come uno sciame, trasformare uno spazio esterno." },
     { a: .16, b: .36, k: "01 · Territorio", h: "Recuperiamo <em>il terreno</em>.", p: "Pulizia e sistemazione dei terreni, palificate e opere di contenimento, interventi forestali: il versante torna sicuro e utilizzabile." },
     { a: .40, b: .55, k: "02 · Esterni", h: "Diamo forma <em>agli spazi</em>.", p: "Pavimentazioni esterne, vialetti e strutture in legno, con materiali che dialogano con il paesaggio." },
-    { a: .58, b: .70, k: "03 · Giardini", h: "Facciamo crescere <em>il verde</em>.", p: "Nuovi giardini, riqualificazione di quelli esistenti e programmi di manutenzione su misura." },
-    { a: .74, b: .85, k: "Dal 2017", h: "Nati per <em>proteggere le api</em>.", p: "Ape Attiva nasce per la salvaguardia delle api. Lo stesso rispetto per la natura lo portiamo in ogni intervento." },
+    { a: .58, b: .70, k: "03 · Giardini", h: "Facciamo crescere <em>il verde</em>.", p: "Realizziamo nuovi giardini e riqualifichiamo quelli esistenti: prato, siepi, fiori e piante scelte per lo spazio." },
+    { a: .74, b: .85, k: "04 · Manutenzione", h: "Ce ne prendiamo cura <em>nel tempo</em>.", p: "Programmi di manutenzione personalizzati: potature, sfalci e cura del verde in ogni stagione." },
     { a: .88, b: .94, k: "Il tuo spazio", h: "Ogni spazio ha <em>un potenziale</em>.", p: "Raccontaci il tuo progetto: ti rispondiamo con una proposta concreta." }
   ];
   var sec = document.createElement("section");
@@ -98,7 +98,7 @@
     var lo = LOW + (fbm(x * .8, z * .8) - .5) * .05, hi = HIGH + (3 - (z + 3)) * .03 + (fbm(x * .8 + 4, z * .8) - .5) * .06;
     return lerp(lo, hi, sm(WALLZ + .12, WALLZ - .12, z));
   }
-  var T = 0, G = 0;
+  var T = 0, G = 0, Mw = 0; // G: fronte del prato (0..7.2), Mw: falciatura
   function hAt(x, z) { return lerp(hNat(x, z), hTer(x, z), T); }
   var C = { dirt: new THREE.Color(0x6a4a30), dirtFresh: new THREE.Color(0x5e4029), dry: new THREE.Color(0x9c8f55), wild: new THREE.Color(0x6c7a3f), lawn: new THREE.Color(0x4f7d2f), lawn2: new THREE.Color(0x66923c) };
   var tGeo = new THREE.PlaneGeometry(S, S, N, N); tGeo.rotateX(-Math.PI / 2);
@@ -117,15 +117,16 @@
 
   var lastT = -1, lastG = -1, tmpc = new THREE.Color(), shadowDirty = true;
   function updateTerrain() {
-    if (Math.abs(T - lastT) < .002 && Math.abs(G - lastG) < .002) return;
-    lastT = T; lastG = G; shadowDirty = true;
+    if (Math.abs(T - lastT) < .002 && Math.abs(G - lastG) < .004 && Math.abs(Mw - (updateTerrain.m || 0)) < .004) return;
+    lastT = T; lastG = G; updateTerrain.m = Mw; shadowDirty = true;
     for (var i = 0; i < tPos.count; i++) {
       var x = tPos.getX(i), z = tPos.getZ(i), y = hAt(x, z); tPos.setY(i, y);
       var n = tN1[i];
       tmpc.copy(C.dirt).lerp(n > .5 ? C.wild : C.dry, cl(n * 1.6 - .1, 0, 1));
       tmpc.lerp(C.dirtFresh, T * .9);
       var steep = T * sm(WALLZ + .2, WALLZ + .05, z) * sm(WALLZ - .2, WALLZ - .05, z);
-      tmpc.lerp(n > .48 ? C.lawn2 : C.lawn, G * (1 - steep) * .92);
+      var gl = cl((G - (x + 3)) / 1.2, 0, 1); tmpc.lerp(n > .48 ? C.lawn2 : C.lawn, gl * (1 - steep) * .92);
+      if (Mw > 0 && gl > 0) { var stripe = (Math.floor((x + 3) * 2.4) % 2) ? 1.12 : .9; tmpc.multiplyScalar(lerp(1, stripe, Mw * gl * (1 - steep))); }
       tCol[i * 3] = tmpc.r; tCol[i * 3 + 1] = tmpc.g; tCol[i * 3 + 2] = tmpc.b;
     }
     tPos.needsUpdate = true; tGeo.attributes.color.needsUpdate = true; tGeo.computeVertexNormals();
@@ -199,15 +200,17 @@
   [[1.2, .4, .3], [-1.4, -1.2, -.6]].forEach(function (f) { var m = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, 1.3, 14), logMats); m.rotation.set(0, f[2], Math.PI / 2); m.castShadow = true; island.add(m); ground(m, f[0], f[1], .1); fallen.push(m); });
 
   /* erba: migliaia di fili che ondeggiano (secca e alta sul versante incolto, prato fitto dopo) */
-  var U = { time: { value: 0 } };
+  var U = { time: { value: 0 }, mow: { value: 0 } };
   function grassMesh(count, hMin, hMax, colA, colB, pick, grow) {
     var bg = new THREE.PlaneGeometry(.035, 1, 1, 4); bg.translate(0, .5, 0);
     var bp = bg.attributes.position, bc = new Float32Array(bp.count * 3), nrm = bg.attributes.normal;
     for (var i = 0; i < bp.count; i++) { var y = bp.getY(i); bp.setX(i, bp.getX(i) * (1 - y * .92)); bp.setZ(i, y * y * .12); var k = .45 + y * .55; bc[i * 3] = k; bc[i * 3 + 1] = k; bc[i * 3 + 2] = k; nrm.setXYZ(i, 0, 1, 0); }
     bg.setAttribute("color", new THREE.BufferAttribute(bc, 3));
     var u = { value: 0 }, mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .6 });
-    mat.onBeforeCompile = function (sh) { sh.uniforms.uTime = U.time; sh.uniforms.uGrow = u;
-      sh.vertexShader = "uniform float uTime;uniform float uGrow;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n float hh = position.y; transformed.y *= max(uGrow,0.001); transformed.x *= min(1., uGrow*3.);\n vec4 ip = instanceMatrix * vec4(0.,0.,0.,1.);\n float w = sin(uTime*1.7 + ip.x*1.4 + ip.z*.8)*.6 + sin(uTime*3.3 + ip.x*4.1 + ip.z*3.3)*.25;\n transformed.x += w*hh*hh*.16; transformed.z += w*hh*hh*.08;"); };
+    var growExpr = grow ? "clamp((uGrow - (ip.x + 3.0)) / 1.2, 0., 1.)" : "uGrow";
+    mat.customProgramCacheKey = function () { return "grass-" + (grow ? "sweep" : "uni"); };
+    mat.onBeforeCompile = function (sh) { sh.uniforms.uTime = U.time; sh.uniforms.uGrow = u; sh.uniforms.uMow = U.mow;
+      sh.vertexShader = "uniform float uTime;uniform float uGrow;uniform float uMow;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vec4 ip = instanceMatrix * vec4(0.,0.,0.,1.);\n float gg = " + growExpr + ";\n float hh = position.y; transformed.y *= max(gg,0.001) * (1. - uMow * " + (grow ? ".38" : "0.") + "); transformed.x *= min(1., gg*3.);\n float w = sin(uTime*1.7 + ip.x*1.4 + ip.z*.8)*.6 + sin(uTime*3.3 + ip.x*4.1 + ip.z*3.3)*.25;\n transformed.x += w*hh*hh*.16; transformed.z += w*hh*hh*.08;"); };
     var m = new THREE.InstancedMesh(bg, mat, count), d = new THREE.Object3D(), c = new THREE.Color(), ca = new THREE.Color(colA), cb = new THREE.Color(colB), n = 0, tries = 0;
     while (n < count && tries < count * 8) { tries++; var x = (rand() - .5) * (S - .08), z = (rand() - .5) * (S - .08); if (!pick(x, z)) continue;
       d.position.set(x, 0, z); d.rotation.set((rand() - .5) * .3, rand() * 6.28, (rand() - .5) * .3); var hh = hMin + rand() * (hMax - hMin); d.scale.set(1 + rand() * .6, hh, 1); d.updateMatrix(); m.setMatrixAt(n, d.matrix);
@@ -218,8 +221,8 @@
   function onDeck(x, z) { return x > -2.7 && x < -.8 && z > .5 && z < 1.85; }
   var pathPts = [];
   (function () { var P0 = [1.5, 2.85], P1 = [1.2, 1.2], P2 = [-.4, .9], P3 = [-.9, .15]; for (var t = 0; t <= 1.0001; t += 1 / 13) { var u = 1 - t; pathPts.push(new THREE.Vector2(u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1])); } })();
-  var wildGrass = grassMesh(coarse ? 4500 : 9000, .16, .42, 0xa89a5a, 0x6f7f3c, function (x, z) { return fbm(x * 1.1 + 7, z * 1.1) > .38; });
-  var lawnGrass = grassMesh(coarse ? 11000 : 26000, .07, .16, 0x4f8a2e, 0x86ab4a, function (x, z) { return Math.abs(z - WALLZ) > .26 && !onPath(x, z) && !onDeck(x, z) && Math.hypot(x - 1.95, z + 1.55) > .4 && !(z < -.8 && z > -2.3 && x < 1.3 && x > -2.6 && ((z + 1.0) / -.28) % 1 < .45); });
+  var wildGrass = grassMesh(coarse ? 4500 : 9000, .16, .42, 0xa89a5a, 0x6f7f3c, function (x, z) { return fbm(x * 1.1 + 7, z * 1.1) > .38; }, false);
+  var lawnGrass = grassMesh(coarse ? 11000 : 26000, .07, .16, 0x4f8a2e, 0x86ab4a, function (x, z) { return Math.abs(z - WALLZ) > .26 && !onPath(x, z) && !onDeck(x, z) && !(z < -.8 && z > -2.3 && x < 1.3 && x > -2.6 && ((z + 1.0) / -.28) % 1 < .45); }, true);
   function placeGrass(m, tt) { var d = new THREE.Object3D(), mm = new THREE.Matrix4(); m.userData.pts.forEach(function (p, i) { m.getMatrixAt(i, mm); mm.decompose(d.position, d.quaternion, d.scale); d.position.y = lerp(hNat(p[0], p[1]), hTer(p[0], p[1]), tt) - .01; d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.instanceMatrix.needsUpdate = true; }
   placeGrass(wildGrass, 0); placeGrass(lawnGrass, 1);
 
@@ -254,7 +257,6 @@
   var benchL = [-.36, .36].map(function (x) { var m = new THREE.Mesh(new THREE.BoxGeometry(.06, .33, .28), plankM); m.position.set(x, .18, .1); m.castShadow = true; pergola.add(m); return m; });
   // rampicante sul pergolato
   var vine = new THREE.Group(); pergola.add(vine);
-  for (i = 0; i < 9; i++) { var vb = new THREE.Mesh(blob(.12 + rand() * .08, 2, .5, 0x6f9a3e, 0x2f4d1f, rand() * 9), foliageM); vb.position.set(-.8 + rand() * 1.6, 1.55, -.7 + rand() * 1.4); vb.scale.y = .5; vb.castShadow = true; vine.add(vb); }
   [-.75, .75].forEach(function (x) { for (var k = 0; k < 4; k++) { var vb = new THREE.Mesh(blob(.08, 2, .5, 0x6f9a3e, 0x2f4d1f, rand() * 9), foliageM); vb.position.set(x + .05, .25 + k * .33, -.6 + (rand() - .5) * .08); vine.add(vb); } });
 
   /* giardino: alberelli, siepi, fiori a gruppi, lavanda */
@@ -278,22 +280,13 @@
   var spikeDir = []; for (i = 0; i < lavPlants.length * SP; i++) spikeDir.push([(rand() - .5) * .7, rand() * 6.28, .7 + rand() * .6, (rand() - .5) * .12, (rand() - .5) * .12]);
   lavBush.castShadow = true; island.add(lavBush); island.add(lavSpikes);
   var dm = new THREE.Object3D();
-  function updateFlowers(prog) { for (var i = 0; i < flData.length; i++) { var d = flData[i], k = cl(prog * 1.6 - d.d, 0, 1), e = 1 - Math.pow(1 - k, 3); dm.position.set(d.x, hAt(d.x, d.z) + .1 * e + .05, d.z); dm.rotation.set(0, i, 0); dm.scale.setScalar(Math.max(.001, e * d.s)); dm.updateMatrix(); flowers.setMatrixAt(i, dm.matrix); } flowers.instanceMatrix.needsUpdate = true; }
+  function updateFlowers(prog) { for (var i = 0; i < flData.length; i++) { var d = flData[i], k = cl((prog - (d.x + 3) - .3 - d.d * .5) / .8, 0, 1), e = 1 - Math.pow(1 - k, 3); dm.position.set(d.x, hAt(d.x, d.z) + .1 * e + .05, d.z); dm.rotation.set(0, i, 0); dm.scale.setScalar(Math.max(.001, e * d.s)); dm.updateMatrix(); flowers.setMatrixAt(i, dm.matrix); } flowers.instanceMatrix.needsUpdate = true; }
   function updateLav(prog) {
-    lavPlants.forEach(function (pl, i) { var k = cl(prog * 1.5 - pl.d, 0, 1), e = 1 - Math.pow(1 - k, 3), y = hAt(pl.x, pl.z);
+    lavPlants.forEach(function (pl, i) { var k = cl((prog - (pl.x + 3) - .2 - pl.d * .4) / .8, 0, 1), e = 1 - Math.pow(1 - k, 3), y = hAt(pl.x, pl.z);
       dm.position.set(pl.x, y + .06, pl.z); dm.rotation.set(0, i, 0); dm.scale.set(Math.max(.001, e), Math.max(.001, e * .75), Math.max(.001, e)); dm.updateMatrix(); lavBush.setMatrixAt(i, dm.matrix);
       for (var s = 0; s < SP; s++) { var sd = spikeDir[i * SP + s]; dm.position.set(pl.x + sd[3], y + .12 * e, pl.z + sd[4]); dm.rotation.set(sd[0], sd[1], 0); dm.scale.set(1, Math.max(.001, e * sd[2] * 1.6), 1); dm.updateMatrix(); lavSpikes.setMatrixAt(i * SP + s, dm.matrix); } });
     lavBush.instanceMatrix.needsUpdate = true; lavSpikes.instanceMatrix.needsUpdate = true;
   }
-
-  /* arnia */
-  var hive = new THREE.Group(); island.add(hive); ground(hive, 1.95, -1.55, 0);
-  var hiveW = new THREE.MeshStandardMaterial({ color: 0xf1e6c8, roughness: .7, map: plankTex }), hiveY = new THREE.MeshStandardMaterial({ color: 0xf6c94f, roughness: .6 });
-  [[.14, hiveW], [.36, hiveY], [.58, hiveW]].forEach(function (l) { var m = new THREE.Mesh(new THREE.BoxGeometry(.55, .2, .45), l[1]); m.position.y = l[0]; m.castShadow = true; m.receiveShadow = true; hive.add(m); });
-  var roof = new THREE.Mesh(new THREE.BoxGeometry(.64, .07, .54), new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: .6, metalness: .2 })); roof.position.y = .72; roof.castShadow = true; hive.add(roof);
-  [[-.22, -.17], [.22, -.17], [-.22, .17], [.22, .17]].forEach(function (q) { var leg = new THREE.Mesh(new THREE.BoxGeometry(.05, .12, .05), barkM); leg.position.set(q[0], -.02, q[1]); hive.add(leg); });
-  var door = new THREE.Mesh(new THREE.BoxGeometry(.2, .035, .02), new THREE.MeshBasicMaterial({ color: 0x2a1a0e })); door.position.set(0, .07, .232); hive.add(door);
-  hive.scale.setScalar(.001);
 
   /* api */
   var beeTex = canvasTex(128, 32, function (g) { g.fillStyle = "#e9b52b"; g.fillRect(0, 0, 128, 32); g.fillStyle = "#24190f"; [30, 62, 94].forEach(function (s) { g.fillRect(s, 0, 14, 32); }); g.fillRect(118, 0, 10, 32); }); beeTex.encoding = THREE.sRGBEncoding;
@@ -305,11 +298,51 @@
     var w1 = new THREE.Mesh(new THREE.CircleGeometry(.07, 16), wm); w1.scale.set(.55, 1, 1); w1.position.set(.045, .06, -.01); var w2 = w1.clone(); w2.position.x = -.045; g.add(w1); g.add(w2); g.userData.w = [w1, w2];
     scene.add(g); return g;
   }
-  var mainBee = makeBee(); mainBee.scale.setScalar(1.6);
-  var swarm = []; for (i = 0; i < (coarse ? 7 : 12); i++) { var bb = makeBee(); bb.userData.o = rand() * 10; bb.userData.r = .5 + rand() * 1.2; bb.userData.sp = .8 + rand() * .8; bb.visible = false; swarm.push(bb); }
-  var TR = 40, trPos = new Float32Array(TR * 3), trGeo = new THREE.BufferGeometry(); trGeo.setAttribute("position", new THREE.BufferAttribute(trPos, 3));
-  var trail = new THREE.Points(trGeo, new THREE.PointsMaterial({ color: 0xf2c230, size: .035, transparent: true, opacity: .55, depthWrite: false })); scene.add(trail);
-  var trHist = [];
+  var NB = coarse ? 22 : 34, bees = [];
+  for (i = 0; i < NB; i++) { var bb = makeBee(); bb.scale.setScalar(1.35); bb.position.set((rand() - .5) * 4, 2.5 + rand(), (rand() - .5) * 4); bb.userData.o = rand() * 10; bb.userData.r = .6 + rand() * 1.6; bb.userData.sp = .6 + rand() * .7; bees.push(bb); }
+
+  /* lavori dello sciame: ogni oggetto viene portato in volo (o portato via) dalle api */
+  var V3 = THREE.Vector3, jobs = [];
+  function job(o, a, b, from, endFn, offs, opt) { opt = opt || {}; jobs.push({ o: o, a: a, b: b, from: from, end: endFn, offs: offs || [new V3()], lift: opt.lift || .14, remove: !!opt.remove, parent: opt.parent || null, rot0: o.rotation.clone(), spin: opt.spin || 0 }); }
+  // rovi e tronchi caduti: portati via verso il bosco
+  grounded = grounded.filter(function (g) { return brush.indexOf(g.o) < 0 && fallen.indexOf(g.o) < 0 && pavers.indexOf(g.o) < 0; });
+  brush.forEach(function (b, i) { var st = new V3(b.position.x, hNat(b.position.x, b.position.z) + .04, b.position.z), away = new V3(st.x * .5 + (i % 2 ? 6 : -6), 4.5 + rand() * 1.5, -4 - rand() * 2), a = .16 + b.userData.d * .075;
+    b.position.copy(st); job(b, a, a + .03, away, function () { return st; }, [new V3()], { remove: true, lift: .2 * b.userData.s.y }); });
+  fallen.forEach(function (f, i) { var st = new V3(f.position.x, hNat(f.position.x, f.position.z) + .1, f.position.z), a = .18 + i * .02;
+    job(f, a, a + .04, new V3(-6, 5, -3), function () { return st; }, [new V3(-.45, 0, 0), new V3(.45, 0, 0)], { remove: true }); });
+  // palificata: pali e tronchi arrivano in volo dal bosco
+  stakes.forEach(function (s, i) { var e = new V3(s.position.x, s.userData.y, s.position.z), a = .235 + i * .0045; job(s, a, a + .03, new V3(-6.5, 4, -2.5 + rand()), function () { return e; }, [new V3()], { lift: .85 }); });
+  logs.forEach(function (l, i) { var e = new V3(0, l.userData.y, l.position.z), a = .29 + i * .016; job(l, a, a + .04, new V3(i % 2 ? 7 : -7, 4.2, -1.5), function () { return e; }, [new V3(-2.2, 0, 0), new V3(0, 0, 0), new V3(2.2, 0, 0)], { lift: .2 }); });
+  // vialetto: una pietra alla volta
+  pavers.forEach(function (m) { var gx = m.position.x, gz = m.position.z, a = .40 + m.userData.k * .095; job(m, a, a + .028, new V3(5.5, 3.2, 4.5), function () { return new V3(gx, hAt(gx, gz) + .02, gz); }, [new V3()], { lift: .1, spin: 2 }); });
+  // pedana e pergolato: assi, pali, travi, listelli, panchina
+  var PG = function () { return pergola.position; };
+  function pj(m, a, b, offs, lift) { var e = m.position.clone(); job(m, a, b, new V3(-4.2, 3, 1.5 + rand()), function () { return e; }, offs, { parent: pergola, lift: lift || .1 }); }
+  planks.forEach(function (m, i) { pj(m, .44 + i * .006, .465 + i * .006, [new V3(-.6, 0, 0), new V3(.6, 0, 0)]); });
+  posts.forEach(function (m, i) { pj(m, .485 + i * .006, .51 + i * .006, [new V3()], .78); });
+  beams.forEach(function (m, i) { pj(m, .515 + i * .008, .54 + i * .008, [new V3(-.6, 0, 0), new V3(.6, 0, 0)]); });
+  slats.forEach(function (m, i) { pj(m, .53 + i * .003, .55 + i * .003, [new V3()]); });
+  pj(bench, .552, .565, [new V3(-.3, 0, 0), new V3(.3, 0, 0)]); benchL.forEach(function (m) { pj(m, .55, .562, [new V3()], .2); });
+
+  var tmpV = new V3(), tmpW = new V3(), ctrl = new V3(), slots = [];
+  function runJobs(P) {
+    slots.length = 0;
+    for (var j = 0; j < jobs.length; j++) {
+      var jb = jobs[j], k = sm(jb.a, jb.b, P), e = jb.remove ? k : k, end = jb.end();
+      var A = jb.remove ? end : jb.from, B = jb.remove ? jb.from : end;
+      var u = jb.remove ? e : e;
+      ctrl.copy(A).add(B).multiplyScalar(.5); ctrl.y += 1.4;
+      // curva di volo (quadratica): parte, sale, scende al suo posto
+      tmpV.copy(A).multiplyScalar((1 - u) * (1 - u)).addScaledVector(ctrl, 2 * (1 - u) * u).addScaledVector(B, u * u);
+      var o = jb.o;
+      if (jb.parent) o.position.copy(tmpV).sub(jb.parent.position); else o.position.copy(tmpV);
+      var carrying = jb.remove ? (k > .001 && k < .999) : (k > .001 && k < .995);
+      o.visible = jb.remove ? k < .999 : k > .001;
+      o.rotation.copy(jb.rot0); if (jb.spin && carrying) o.rotation.y += (1 - u) * jb.spin;
+      if (carrying) for (var q = 0; q < jb.offs.length; q++) { tmpW.copy(tmpV).add(jb.offs[q]); tmpW.y += jb.lift + .08; slots.push(tmpW.clone()); }
+      else if (!jb.remove && k <= .001) o.position.copy(jb.parent ? tmpV.copy(jb.from).sub(jb.parent.position) : jb.from);
+    }
+  }
 
   /* polline nell'aria */
   var PN = 140, pg = new THREE.BufferGeometry(), pp = new Float32Array(PN * 3);
@@ -325,7 +358,7 @@
     [.20, -22, 22, 15.5, new V(0, .5, -.3)], [.36, -30, 19, 14, new V(0, .6, -.4)],
     [.42, 30, 38, 14.5, new V(-.5, .3, .8)], [.55, 42, 34, 14, new V(-.6, .3, .8)],
     [.60, 58, 32, 17, new V(0, .2, .2)], [.70, 72, 30, 17, new V(0, .2, .2)],
-    [.76, -24, 34, 18.5, new V(1.3, .9, -1.0)], [.85, -32, 31, 18, new V(1.4, .9, -1.0)],
+    [.76, 48, 40, 16.5, new V(.4, .3, 1.0)], [.85, 58, 36, 16, new V(.4, .3, 1.0)],
     [.88, 22, 36, 17, new V(.2, .2, .6)], [1, 15, 78, 2.4, new V(.6, .3, 1.4)]
   ];
   var cAz, cEl, cR, cT = new V();
@@ -351,7 +384,7 @@
   window.addEventListener("resize", function () { if (window.innerWidth === lastW && coarse) return; lastW = window.innerWidth; size(); readScroll(); });
   size(); readScroll(); updateTerrain();
 
-  var clock = new THREE.Clock(), beePos = new V(), beePrev = new V(), look = new V();
+  var clock = new THREE.Clock(), beePrev = new V(), look = new V();
   function frame() {
     requestAnimationFrame(frame);
     if (!vis || document.hidden) return;
@@ -359,52 +392,43 @@
     pS += (p - pS) * k1; if (Math.abs(p - pS) < .0004) pS = p; mxS += (mx - mxS) * k2; myS += (my - myS) * k2;
     var P = pS;
 
-    // 1 · pulizia del versante e terrazze con palificata
+    // 1 · pulizia, terrazze e palificata (le api portano via i rovi e costruiscono)
     var clean = sm(.16, .25, P);
     wildGrass.userData.u.value = 1 - clean; wildGrass.visible = clean < .999;
-    brush.forEach(function (b) { var k = cl(clean * 1.5 - b.userData.d * .5, 0, 1); b.scale.copy(b.userData.s).multiplyScalar(Math.max(.001, 1 - k)); b.visible = k < .999; });
-    fallen.forEach(function (f, i) { var k = sm(.17 + i * .02, .24 + i * .02, P); f.userData.lift = k * 4; f.visible = k < .99; });
     T = sm(.22, .33, P);
-    stakes.forEach(function (s, i) { var k = sm(.24 + i * .006, .29 + i * .006, P); s.position.y = s.userData.y + (1 - k) * 4.5; s.visible = k > .001; });
-    logs.forEach(function (l, i) { var k = sm(.29 + i * .015, .35 + i * .015, P); l.position.x = (1 - k) * (i % 2 ? 8 : -8); l.visible = k > .001; });
-    // 2 · vialetto e pergolato
-    var pv = sm(.40, .52, P);
-    pavers.forEach(function (m) { var k = cl(pv * 1.4 - m.userData.k * .4, 0, 1), e = k * k * (3 - 2 * k); m.userData.lift = (1 - e) * 2.5; m.visible = e > .001; m.rotation.x = (1 - e) * 1.2; });
-    var pw = sm(.44, .56, P);
-    planks.forEach(function (m, i) { var k = sm(i / 14, i / 14 + .3, pw); m.position.x = (1 - k) * -3; m.visible = k > .001; });
-    posts.forEach(function (m, i) { var k = sm(.2 + i * .05, .45 + i * .05, pw); m.scale.y = Math.max(.001, k); m.position.y = .7 * k; m.visible = k > .001; });
-    beams.forEach(function (m, i) { var k = sm(.55 + i * .05, .7 + i * .05, pw); m.position.y = 1.42 + (1 - k) * 2; m.visible = k > .001; });
-    slats.forEach(function (m, i) { var k = sm(.65 + i * .03, .8 + i * .03, pw); m.position.y = 1.5 + (1 - k) * 2.5; m.visible = k > .001; });
-    var bk = sm(.85, 1, pw); bench.visible = bk > .001; bench.scale.setScalar(Math.max(.001, bk)); benchL.forEach(function (m) { m.visible = bk > .001; m.scale.setScalar(Math.max(.001, bk)); });
-    // 3 · giardino
-    G = sm(.57, .66, P);
-    updateTerrain();
-    young.forEach(function (y, i) { var k = sm(.58 + i * .02, .67 + i * .02, P), e = k < 1 ? 1 - Math.pow(1 - k, 3) : 1; y.scale.setScalar(Math.max(.001, e * y.userData.s)); y.visible = k > .001; });
-    hedges.forEach(function (h) { var k = sm(.58 + h.userData.k * .07, .62 + h.userData.k * .07, P); h.scale.setScalar(Math.max(.001, k)); h.visible = k > .001; });
-    lawnGrass.userData.u.value = sm(.57, .68, P); lawnGrass.visible = lawnGrass.userData.u.value > .001;
-    var fl = sm(.59, .71, P); flowers.visible = fl > .001; if (fl > .001 && Math.abs(fl - (flowers.userData.l || -1)) > .001) { flowers.userData.l = fl; updateFlowers(fl); }
-    var lv = sm(.60, .72, P); lavBush.visible = lavSpikes.visible = lv > .001; if (lv > .001 && Math.abs(lv - (lavBush.userData.l || -1)) > .001) { lavBush.userData.l = lv; updateLav(lv); }
-    vine.visible = sm(.6, .68, P) > .01; vine.scale.setScalar(Math.max(.001, sm(.6, .68, P)));
-    // 4 · arnia e api
-    var hv = sm(.73, .79, P); hive.visible = hv > .001; hive.scale.setScalar(Math.max(.001, hv)); hive.userData.lift = (1 - hv) * 1.5; hive.position.y = hAt(1.95, -1.55) + hive.userData.lift;
-    var sw = sm(.75, .82, P) * (1 - sm(.9, .95, P));
-    swarm.forEach(function (b, i) {
-      b.visible = sw > .01; if (!b.visible) return;
-      var u = t * b.userData.sp + b.userData.o, hx = 1.95 + (-1.2 - 1.95) * ((Math.sin(u * .35) + 1) / 2), hz = -1.55 + .35 * Math.sin(u * .5);
-      var x = hx + Math.cos(u * 1.7) * b.userData.r * .5, z = hz + Math.sin(u * 2.1) * b.userData.r * .4, y = hAt(hx, hz) + .5 + Math.sin(u * 3) * .18;
-      beePrev.copy(b.position); b.position.set(x, y, z); b.scale.setScalar(sw * 1.1); look.copy(b.position).add(b.position).sub(beePrev); if (beePrev.lengthSq() > 0) b.lookAt(look);
-      b.userData.w[0].rotation.z = Math.sin(t * 60 + i) * .8; b.userData.w[1].rotation.z = -Math.sin(t * 60 + i) * .8;
-    });
-    // ape principale: vola intorno al plastico
-    var ub = t * .45, br = 3.7 + Math.sin(t * .3) * .4;
-    beePrev.copy(mainBee.position);
-    beePos.set(Math.cos(ub) * br, 1.9 + Math.sin(t * 1.3) * .35 + Math.sin(ub * 2) * .3, Math.sin(ub) * br * .9);
-    mainBee.position.copy(beePos); look.copy(beePos).add(beePos).sub(beePrev); mainBee.lookAt(look);
-    mainBee.userData.w[0].rotation.z = Math.sin(t * 70) * .9; mainBee.userData.w[1].rotation.z = -Math.sin(t * 70) * .9;
-    mainBee.visible = P < .9;
-    trHist.unshift(beePos.clone()); if (trHist.length > TR) trHist.pop();
-    for (i = 0; i < TR; i++) { var q = trHist[Math.min(i, trHist.length - 1)]; trPos[i * 3] = q.x; trPos[i * 3 + 1] = q.y - .02; trPos[i * 3 + 2] = q.z; }
-    trGeo.attributes.position.needsUpdate = true; trail.visible = mainBee.visible;
+    // 3 · giardino: lo sciame passa come una seminatrice, il prato cresce dietro di lui
+    var sweep = sm(.57, .70, P) * 7.4; G = sweep;
+    // 4 · manutenzione: siepi potate e prato falciato a righe
+    Mw = sm(.76, .84, P); U.mow.value = Mw;
+    updateTerrain(); placeOnGround();
+    runJobs(P);
+    young.forEach(function (y, i) { var k = cl((sweep - (y.position.x + 3) - .2) / 1, 0, 1), e = 1 - Math.pow(1 - k, 3); y.scale.setScalar(Math.max(.001, e * y.userData.s * lerp(1.12, 1, Mw))); y.visible = k > .001; });
+    hedges.forEach(function (h, i) { var k = cl((sweep - (h.position.x + 3) - .1) / .8, 0, 1), e = 1 - Math.pow(1 - k, 3), trim = sm(.76 + h.userData.k * .06, .79 + h.userData.k * .06, P);
+      h.scale.set(Math.max(.001, e * lerp(1.22, .98, trim)), Math.max(.001, e * lerp(1.45, .92, trim)), Math.max(.001, e * lerp(1.22, .98, trim))); h.visible = k > .001; });
+    lawnGrass.userData.u.value = sweep; lawnGrass.visible = sweep > .001;
+    flowers.visible = sweep > .3; if (flowers.visible && Math.abs(sweep - (flowers.userData.l || -1)) > .004) { flowers.userData.l = sweep; updateFlowers(sweep); }
+    lavBush.visible = lavSpikes.visible = sweep > .3; if (lavBush.visible && Math.abs(sweep - (lavBush.userData.l || -1)) > .004) { lavBush.userData.l = sweep; updateLav(sweep); }
+    var vk = cl((sweep - 1.3) / 1.2, 0, 1); vine.visible = vk > .01; vine.scale.setScalar(Math.max(.001, vk));
+
+    // lo sciame: chi trasporta segue il proprio carico, gli altri volano in formazione
+    var kb = 1 - Math.exp(-dt * 5), kc = 1 - Math.exp(-dt * 18), mowU = sm(.76, .86, P);
+    for (i = 0; i < bees.length; i++) {
+      var b = bees[i], ud = b.userData, ph = t * ud.sp + ud.o, carrier = i < slots.length, tg = tmpW;
+      if (carrier) { tg.copy(slots[i]); tg.x += Math.sin(t * 9 + i) * .02; tg.y += Math.sin(t * 13 + i) * .02; }
+      else if (P > .565 && P < .72) { // seminatrice: una fila che attraversa il plastico
+        var zz = -2.7 + (i / bees.length) * 5.4, xx = sweep - 3 - .2 + Math.sin(ph * 2) * .18; tg.set(xx, hAt(cl(xx, -2.9, 2.9), zz) + .45 + Math.sin(ph * 3) * .12, zz + Math.sin(ph) * .1);
+      } else if (P > .74 && P < .87) { // manutenzione: metà sulle siepi, metà falcia il prato a zig-zag
+        if (i % 2) { var hs = hedges[(i * 3 + ((t * 2) | 0)) % hedges.length]; tg.copy(hs.position); tg.y += .45 + Math.sin(ph * 4) * .08; tg.x += Math.sin(ph * 2) * .15; }
+        else { var lane = Math.floor(mowU * 8), fr = (mowU * 8) % 1, lx = -2.6 + lane * .7 + (i % 3) * .12, lz = lane % 2 ? lerp(2.6, .1, fr) : lerp(.1, 2.6, fr); tg.set(lx, hAt(lx, lz) + .35 + Math.sin(ph * 5) * .05, lz + (i % 5) * .1); }
+      } else { // nuvola che lavora sopra il plastico
+        var cy = P < .14 ? 2.6 : P > .87 ? 3.2 : 2.3, rr = ud.r * (P < .14 ? 1.5 : 1.1);
+        tg.set(Math.cos(ph * .7) * rr, cy + Math.sin(ph * 1.3) * .45, Math.sin(ph * .9) * rr * .85);
+      }
+      beePrev.copy(b.position); b.position.lerp(tg, carrier ? kc : kb);
+      look.subVectors(b.position, beePrev); if (look.lengthSq() > 1e-7) { look.multiplyScalar(30).add(b.position); b.lookAt(look); }
+      ud.w[0].rotation.z = Math.sin(t * 62 + i) * .9; ud.w[1].rotation.z = -Math.sin(t * 62 + i) * .9;
+      b.visible = P < .975;
+    }
     pollen.rotation.y = t * .02; pollen.position.y = Math.sin(t * .3) * .2;
 
     U.time.value = t;
