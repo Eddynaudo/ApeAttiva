@@ -54,10 +54,5 @@
   .flv-skip{right:16px;bottom:20px;padding:8px 13px}
   .flv-hint{display:none}
 }
-@media (prefers-reduced-motion:reduce){
-  .flv{height:auto}
-  .flv-stage{position:relative;height:auto;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 0 40px}
-  .flv-ch{position:relative;left:auto;top:auto;transform:none;opacity:1;width:auto;margin:0 max(6vw,20px) 40px;pointer-events:auto}
-  .flv-num,.flv-nav,.flv-hint,.flv-skip{display:none}
-}
+
 @media (max-width:650px){.flv-on .header nav>a:not(.btn){color:#233127}}

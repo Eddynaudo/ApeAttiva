@@ -100,14 +100,17 @@
     raf = 0;
     const p = progress();
     target = p * (N - 1);
-    cur += (target - cur) * .16;                        // movimento morbido
+    cur += (target - cur) * (ridotto ? 1 : .16);        // movimento morbido (diretto se 'riduci movimento')
     if (Math.abs(target - cur) < .01) cur = target;
     draw();
     testi(p);
     document.documentElement.classList.toggle('flv-on', sec.getBoundingClientRect().bottom > 70);
-    if (cur !== target) raf = requestAnimationFrame(tick);
+    if (cur !== target || visibile) raf = requestAnimationFrame(tick);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  // finché l'intro è sullo schermo il ciclo gira sempre: sui telefoni lo scorrimento a inerzia non sempre avvisa
+  let visibile = true;
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { visibile = es[0].isIntersecting; if (visibile) kick(); }).observe(sec);
 
   // ordine di caricamento: prima una copertura grossolana, poi i dettagli
   function ordine(n) {
@@ -143,25 +146,17 @@
     size(); carica(); kick();
   }
 
-  if (!ridotto) {
-    addEventListener('scroll', kick, { passive: true });
-    let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
-      const prima = set; const nuovo = man && (mobile() && man.mobile ? man.mobile : man.desktop);
-      if (man && nuovo !== prima) { set = nuovo; loaded.fill(0); carica(); }
-      size(); kick();
-    }, 150); });
-    sec.querySelectorAll('.flv-nav li').forEach((li, k) => li.addEventListener('click', () => {
-      const tot = sec.offsetHeight - innerHeight;
-      scrollTo({ top: sec.offsetTop + (R[k][0] + .01) * tot, behavior: 'smooth' });
-    }));
-    avvia();
-  } else {
-    // movimento ridotto: un solo fotogramma finale e testi in colonna
-    fetch(base + 'manifest.json').then(r => r.json()).then(m => {
-      man = m; set = m.desktop; N = m.count;
-      const im = new Image(); im.onload = () => { imgs = [im]; loaded = [1]; N = 1; size(); };
-      im.src = `${base}${set.dir}/${String(m.count).padStart(m.pad || 3, '0')}.${m.ext || 'webp'}`;
-    }).catch(() => {});
-    chs.forEach(c => { c.style.opacity = 1; });
-  }
+  addEventListener('scroll', kick, { passive: true });
+  addEventListener('touchmove', kick, { passive: true });
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
+    const prima = set; const nuovo = man && (mobile() && man.mobile ? man.mobile : man.desktop);
+    if (man && nuovo !== prima) { set = nuovo; loaded.fill(0); carica(); }
+    size(); kick();
+  }, 150); });
+  sec.querySelectorAll('.flv-nav li').forEach((li, k) => li.addEventListener('click', () => {
+    const tot = sec.offsetHeight - innerHeight;
+    scrollTo({ top: sec.offsetTop + (R[k][0] + .01) * tot, behavior: 'smooth' });
+  }));
+  avvia();
+
 })();
