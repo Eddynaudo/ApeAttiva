@@ -1,0 +1,63 @@
+/* ===== Ape Attiva · intro video a scorrimento (video Google Flow / Veo) ===== */
+.flv{position:relative;height:620vh;margin-top:-83px;background:#0d1f15;color:#fff}
+.flv-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#0d1f15}
+.flv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* velature per leggere i testi sopra il video */
+.flv-stage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(9,28,18,.72) 0%,rgba(9,28,18,.38) 34%,rgba(9,28,18,0) 62%),
+             linear-gradient(0deg,rgba(9,28,18,.55) 0%,rgba(9,28,18,0) 30%)}
+.flv-grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.06;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.flv-ch{position:absolute;z-index:2;left:max(6vw,24px);top:50%;width:min(540px,44vw);transform:translateY(-50%);opacity:0;pointer-events:none;will-change:opacity,transform}
+.flv-ch.on{pointer-events:auto}
+.flv-ch .kicker{display:inline-flex;align-items:center;gap:10px;color:#cfe3b4}
+.flv-ch .kicker::before{content:"";width:12px;height:13px;background:#e3b33c;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.flv-ch h1,.flv-ch h2{font-family:Manrope,sans-serif;font-size:clamp(2.4rem,4.9vw,4.4rem);line-height:1.03;letter-spacing:-.045em;margin:14px 0 18px;color:#fff;text-wrap:balance;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.flv-ch h1 em,.flv-ch h2 em{font-style:normal;color:#e9c766}
+.flv-ch p{font-size:1.1rem;line-height:1.6;color:#e6eee2;margin:0 0 22px;max-width:460px;text-shadow:0 1px 14px rgba(0,0,0,.4)}
+.flv-ch .actions{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 0}
+.flv-ch .btn.primary{background:#e9c766;color:#14301f}
+.flv-ch .btn.primary:hover{background:#f3d784}
+.flv-ch .btn.ghost{border:1px solid rgba(255,255,255,.55);color:#fff;background:rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.flv-ch .more{font-weight:800;color:#fff;border-bottom:2px solid #e9c766;padding-bottom:2px}
+.flv-num{position:absolute;z-index:1;right:max(5vw,20px);top:50%;transform:translateY(-50%);font:800 clamp(7rem,17vw,15rem)/1 Manrope,sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.28);opacity:0;pointer-events:none}
+/* barra di avanzamento con i capitoli */
+.flv-nav{position:absolute;z-index:3;left:max(6vw,24px);bottom:30px;display:flex;align-items:center;gap:16px}
+.flv-nav ol{display:flex;gap:8px;margin:0;padding:0;list-style:none}
+.flv-nav li{width:46px;height:3px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden;cursor:pointer}
+.flv-nav li b{display:block;height:100%;width:100%;background:#e9c766;transform-origin:0 50%;transform:scaleX(0)}
+.flv-nav span{font:800 .72rem 'DM Sans',sans-serif;letter-spacing:.16em;color:#cfe3b4;min-width:110px}
+.flv-skip{position:absolute;z-index:3;right:max(4vw,18px);bottom:22px;font-weight:700;font-size:.86rem;color:#fff;padding:10px 17px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.flv-skip:hover{background:rgba(255,255,255,.18)}
+.flv-hint{position:absolute;z-index:3;left:50%;bottom:64px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font:800 .7rem 'DM Sans',sans-serif;letter-spacing:.16em;color:#cfe3b4;transition:opacity .4s}
+.flv-hint i{width:22px;height:36px;border:2px solid rgba(255,255,255,.55);border-radius:12px;position:relative}
+.flv-hint i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#e9c766;animation:flvWheel 1.6s infinite}
+@keyframes flvWheel{to{transform:translateY(12px);opacity:0}}
+.flv-load{position:absolute;z-index:3;right:max(4vw,18px);top:22px;font:700 .72rem 'DM Sans',sans-serif;letter-spacing:.12em;color:#cfe3b4;opacity:.8;transition:opacity .5s}
+.flv-load.done{opacity:0}
+/* l'header resta leggibile sopra il video */
+.flv-on .header{background:rgba(13,31,21,.55);border-bottom-color:rgba(255,255,255,.12)}
+.flv-on .header .brand,.flv-on .header nav>a:not(.btn){color:#fff}
+.flv-on .header .menu{color:#fff}
+.flv-on .header .btn.primary{background:#e9c766;color:#14301f}
+.flv-on .header .brand small{color:#cfe3b4}
+.flv-on .mobile-actions,.flv-on .admin-gear{opacity:0;pointer-events:none;transform:translateY(130%)}
+.mobile-actions,.admin-gear,.header{transition:opacity .3s,transform .3s,background .3s}
+@media (max-width:760px),(orientation:portrait) and (max-width:1180px){
+  .flv{height:540vh;margin-top:-72px}
+  .flv-stage::before{background:linear-gradient(0deg,rgba(9,28,18,.86) 0%,rgba(9,28,18,.55) 34%,rgba(9,28,18,0) 60%)}
+  .flv-ch{left:20px;right:20px;width:auto;top:auto;bottom:86px;transform:none}
+  .flv-ch h1,.flv-ch h2{font-size:clamp(2rem,8.6vw,2.7rem);margin:10px 0 12px}
+  .flv-ch p{font-size:.98rem;margin-bottom:14px}
+  .flv-num{top:110px;right:16px;transform:none;font-size:6.5rem}
+  .flv-nav{left:20px;bottom:30px}.flv-nav li{width:30px}.flv-nav span{display:none}
+  .flv-skip{right:16px;bottom:20px;padding:8px 13px}
+  .flv-hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .flv{height:auto}
+  .flv-stage{position:relative;height:auto;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 0 40px}
+  .flv-ch{position:relative;left:auto;top:auto;transform:none;opacity:1;width:auto;margin:0 max(6vw,20px) 40px;pointer-events:auto}
+  .flv-num,.flv-nav,.flv-hint,.flv-skip{display:none}
+}
+@media (max-width:650px){.flv-on .header nav>a:not(.btn){color:#233127}}
